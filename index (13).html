@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PharmaStudy Pro - رفيق الصيدلة الشامل</title>
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0d9488">
+    <style>
+        :root {
+            --primary: #0d9488;
+            --primary-dark: #0f766e;
+            --secondary: #0284c7;
+            --bg: #f0fdfa;
+            --card: #ffffff;
+            --text: #1e293b;
+            --muted: #64748b;
+            --border: #cbd5e1;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --success: #22c55e;
+        }
+        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 80px; }
+
+        header {
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white; padding: 15px; text-align: center;
+            font-size: 1.2rem; font-weight: bold;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.12); position: sticky; top: 0; z-index: 20;
+        }
+
+        .container { max-width: 650px; margin: 14px auto; padding: 0 12px; }
+        .section { display: none; }
+        .section.active { display: block; animation: fadeIn 0.25s ease-in; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+        .card {
+            background: var(--card); border-radius: 12px; padding: 15px;
+            margin-bottom: 14px; box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+            border: 1px solid #e2e8f0;
+        }
+        .card h3 { margin: 0 0 10px 0; color: var(--primary-dark); font-size: 1.05rem; display: flex; align-items: center; gap: 6px; }
+
+        .sub-tabs { display: flex; gap: 6px; margin-bottom: 12px; background: #e2e8f0; padding: 4px; border-radius: 8px; }
+        .sub-tab {
+            flex: 1; padding: 8px; border: none; border-radius: 6px; background: transparent;
+            font-weight: bold; font-size: 0.85rem; color: var(--muted); cursor: pointer;
+        }
+        .sub-tab.active { background: white; color: var(--primary-dark); box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+
+        .module-row {
+            display: grid; grid-template-columns: 24px 2.2fr 0.8fr 1fr 1fr 24px; gap: 5px;
+            align-items: center; margin-bottom: 8px; padding-bottom: 8px;
+            border-bottom: 1px solid #f1f5f9; font-size: 0.85rem;
+        }
+        .module-row.disabled { opacity: 0.45; }
+        .module-row input[type="text"], .module-row input[type="number"], .input-field {
+            width: 100%; padding: 6px; border: 1px solid var(--border);
+            border-radius: 6px; text-align: center; font-size: 0.85rem;
+        }
+        .header-row { font-weight: bold; color: var(--muted); font-size: 0.75rem; text-align: center; }
+
+        .btn {
+            background: var(--primary); color: white; border: none; padding: 11px;
+            width: 100%; border-radius: 8px; font-size: 0.95rem; font-weight: bold;
+            cursor: pointer; margin-top: 8px; transition: 0.2s;
+        }
+        .btn:hover { background: var(--primary-dark); }
+        .btn-outline { background: transparent; color: var(--primary); border: 1px solid var(--primary); }
+        .btn-sm { padding: 5px 10px; font-size: 0.8rem; width: auto; margin: 0; }
+
+        .result-box {
+            background: #ccfbf1; color: #115e59; padding: 12px; border-radius: 8px;
+            text-align: center; font-size: 1.1rem; font-weight: bold; margin-top: 12px;
+        }
+
+        .abs-item {
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 10px 0; border-bottom: 1px solid #f1f5f9;
+        }
+        .abs-badge { padding: 3px 8px; border-radius: 12px; font-size: 0.8rem; font-weight: bold; color: white; }
+        .bg-ok { background: var(--success); }
+        .bg-warn { background: var(--warning); }
+        .bg-danger { background: var(--danger); }
+
+        .qcm-option {
+            display: block; width: 100%; text-align: right; padding: 10px 12px;
+            margin: 7px 0; background: #f8fafc; border: 1px solid var(--border);
+            border-radius: 8px; cursor: pointer; font-size: 0.9rem;
+        }
+        .qcm-option.selected { border-color: var(--secondary); background: #e0f2fe; font-weight: bold; }
+        .qcm-option.correct { background: #dcfce7; border-color: var(--success); color: #166534; font-weight: bold; }
+        .qcm-option.wrong { background: #fee2e2; border-color: var(--danger); color: #991b1b; }
+        .timer-badge {
+            background: #fef3c7; color: #b45309; padding: 6px 12px; border-radius: 20px;
+            font-weight: bold; display: inline-block; margin-bottom: 10px; font-size: 0.9rem;
+        }
+
+        .flashcard {
+            background: linear-gradient(135deg, #ffffff, #f0fdfa);
+            border: 2px solid var(--primary); border-radius: 12px;
+            padding: 25px 15px; text-align: center; cursor: pointer;
+            min-height: 150px; display: flex; flex-direction: column; justify-content: center;
+            box-shadow: 0 4px 10px rgba(13, 148, 136, 0.1);
+        }
+
+        .dict-item { padding: 8px 0; border-bottom: 1px solid #f1f5f9; }
+        .dict-term { font-weight: bold; color: var(--primary-dark); direction: ltr; display: inline-block; }
+
+        .lab-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+        .lab-grid label { font-size: 0.8rem; color: var(--muted); display: block; margin-bottom: 3px; }
+
+        .check-item { display: flex; align-items: center; gap: 8px; padding: 7px 0; border-bottom: 1px solid #f1f5f9; font-size: 0.9rem; }
+
+        textarea {
+            width: 100%; height: 110px; padding: 10px; border: 1px solid var(--border);
+            border-radius: 8px; resize: vertical; font-size: 0.9rem;
+        }
+
+        nav {
+            position: fixed; bottom: 0; left: 0; right: 0; background: white;
+            display: flex; border-top: 1px solid #e2e8f0; height: 68px;
+            box-shadow: 0 -2px 10px rgba(0,0,0,0.06); z-index: 30;
+        }
+        nav button {
+            flex: 1; background: none; border: none; color: var(--muted);
+            font-size: 0.72rem; font-weight: bold; cursor: pointer; padding: 4px 2px;
+            display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+        }
+        nav button span.icon { font-size: 1.25rem; }
+        nav button.active { color: var(--primary); border-top: 3px solid var(--primary); background: #f0fdfa; }
+    </style>
+</head>
+<body>
+
+<header>💊 PharmaStudy Pro - فضاء الصيدلة المتكامل</header>
+
+<div class="container">
+
+    <!-- 1. القسم الأكاديمي -->
+    <div id="sec-academic" class="section active">
+        <div class="sub-tabs">
+            <button class="sub-tab active" onclick="switchSubTab('acad', 'calc', this)">🧮 حاسبة المعدل</button>
+            <button class="sub-tab" onclick="switchSubTab('acad', 'abs', this)">🚫 متتبع الغيابات</button>
+        </div>
+
+        <div id="acad-calc" class="acad-panel">
+            <div class="card">
+                <h3>🧮 حاسبة معدل الصيدلة</h3>
+                <p style="font-size: 0.8rem; color: var(--muted); margin-top: -6px;">
+                    أزيلي علامة الصح (✓) لإخفاء مواد السداسي الآخر. اتركي TP فارغاً للمواد النظرية.
+                </p>
+                <div class="module-row header-row">
+                    <span>تفعيل</span>
+                    <span style="text-align:right;">المادة</span>
+                    <span>معامل</span>
+                    <span>EMD</span>
+                    <span>TP</span>
+                    <span>حذف</span>
+                </div>
+                <div id="modules-list"></div>
+                <button class="btn btn-outline" onclick="addModuleRow()">+ إضافة مادة جديدة</button>
+                <button class="btn" onclick="calculateAverage()">احسب المعدل الآن</button>
+                <div id="average-result" class="result-box" style="display: none;"></div>
+            </div>
+        </div>
+
+        <div id="acad-abs" class="acad-panel" style="display:none;">
+            <div class="card">
+                <h3>🚫 عدّاد الغيابات (TD / TP)</h3>
+                <p style="font-size: 0.8rem; color: var(--muted); margin-top: -6px;">
+                    الحد الأقصى عادة: 3 غيابات مبررة أو غياب واحد غير مبرر لتجنب الإقصاء.
+                </p>
+                <div id="absences-list"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. قسم الاختبارات -->
+    <div id="sec-quiz" class="section">
+        <div class="sub-tabs">
+            <button class="sub-tab active" onclick="startQuizMode('practice', this)">📝 تدريب مع الشرح</button>
+            <button class="sub-tab" onclick="startQuizMode('exam', this)">⏱️ محاكي الامتحان</button>
+        </div>
+
+        <div class="card">
+            <div id="exam-header" style="display:none; text-align:center;">
+                <span class="timer-badge">⏳ الوقت المتبقي: <span id="timer-display">03:00</span></span>
+            </div>
+            <div id="quiz-box">
+                <p id="question-text" style="font-weight: bold; font-size: 1rem; line-height: 1.5;"></p>
+                <div id="options-container"></div>
+                <p id="explanation-text" style="font-size: 0.85rem; color: var(--primary-dark); background: #f0fdfa; padding: 8px; border-radius: 6px; display: none; margin-top: 10px;"></p>
+                <button class="btn" id="next-q-btn" onclick="nextQuestion()" style="display: none;">السؤال التالي ⬅️</button>
+            </div>
+            <div id="exam-result-box" style="display:none; text-align:center;"></div>
+        </div>
+    </div>
+
+    <!-- 3. قسم المخبر -->
+    <div id="sec-lab" class="section">
+        <div class="card">
+            <h3>🧪 حاسبة التخفيف (C1 · V1 = C2 · V2)</h3>
+            <p style="font-size: 0.8rem; color: var(--muted);">لحساب الحجم الواجب أخذه (V1) من المحلول الأم لتحضير محلول مخفف.</p>
+            <div class="lab-grid">
+                <div><label>التركيز الابتدائي (C1)</label><input type="number" id="c1" class="input-field" placeholder="مثلاً: 10"></div>
+                <div><label>التركيز المطلوب (C2)</label><input type="number" id="c2" class="input-field" placeholder="مثلاً: 2"></div>
+                <div><label>الحجم المطلوب تحضيره (V2 ml)</label><input type="number" id="v2" class="input-field" placeholder="مثلاً: 100"></div>
+                <div style="display:flex; align-items:end;"><button class="btn" style="margin:0;" onclick="calcDilution()">احسب V1</button></div>
+            </div>
+            <div id="dilution-res" class="result-box" style="display:none; font-size:0.95rem;"></div>
+        </div>
+
+        <div class="card">
+            <h3>⚖️ حساب الكتلة لتحضير محلول (m = C · M · V)</h3>
+            <div class="lab-grid">
+                <div><label>التركيز المولي C (mol/L)</label><input type="number" id="mol-c" class="input-field" placeholder="0.1" step="0.01"></div>
+                <div><label>الكتلة المولية M (g/mol)</label><input type="number" id="mol-m" class="input-field" placeholder="58.5" step="0.1"></div>
+                <div><label>الحجم V (بالمليلتر mL)</label><input type="number" id="mol-v" class="input-field" placeholder="250"></div>
+                <div style="display:flex; align-items:end;"><button class="btn" style="margin:0;" onclick="calcMass()">احسب الكتلة (g)</button></div>
+            </div>
+            <div id="mass-res" class="result-box" style="display:none; font-size:0.95rem;"></div>
+        </div>
+    </div>
+
+    <!-- 4. قسم المراجعة -->
+    <div id="sec-study" class="section">
+        <div class="sub-tabs">
+            <button class="sub-tab active" onclick="switchSubTab('study', 'cards', this)">🗂️ بطاقات</button>
+            <button class="sub-tab" onclick="switchSubTab('study', 'dict', this)">📖 قاموس</button>
+            <button class="sub-tab" onclick="switchSubTab('study', 'notes', this)">📌 ملاحظاتي</button>
+        </div>
+
+        <div id="study-cards" class="study-panel">
+            <div class="card">
+                <h3>🗂️ بطاقات الحفظ السريع (اضغطي لقلب البطاقة)</h3>
+                <div class="flashcard" onclick="flipCard()">
+                    <small id="card-side-label" style="color:var(--muted); margin-bottom:8px;">السؤال / المصطلح</small>
+                    <div id="card-content" style="font-size: 1.15rem; font-weight: bold; color: var(--primary-dark);"></div>
+                </div>
+                <button class="btn" onclick="nextCard()">البطاقة التالية ⬅️</button>
+            </div>
+        </div>
+
+        <div id="study-dict" class="study-panel" style="display:none;">
+            <div class="card">
+                <h3>📖 قاموس المصطلحات الطبية والصيدلانية</h3>
+                <input type="text" id="dict-search" class="input-field" style="text-align:right; margin-bottom:10px;" placeholder="ابحثي بالفرنسية أو العربية..." onkeyup="filterDict()">
+                <div id="dict-list"></div>
+            </div>
+        </div>
+
+        <div id="study-notes" class="study-panel" style="display:none;">
+            <div class="card">
+                <h3>📌 ملخصاتي وملاحظاتي الشخصية</h3>
+                <textarea id="personal-notes" placeholder="اكتبي هنا القوانين، تصنيفات الأدوية، أو مواعيد الامتحانات..."></textarea>
+                <button class="btn" onclick="saveNotes()">حفظ الملاحظات</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 5. قسم التربص والتوجيه -->
+    <div id="sec-career" class="section">
+        <div class="card">
+            <h3>🏥 قائمة مهام التربص في الصيدلية (Stage Officinal)</h3>
+            <p style="font-size: 0.8rem; color: var(--muted);">تابعي تقدمكِ في اكتساب مهارات الصيدلية:</p>
+            <div id="stage-checklist"></div>
+        </div>
+
+        <div class="card">
+            <h3>🎓 مسارات ما بعد التخرج في الصيدلة</h3>
+            <ul style="padding-right: 18px; font-size: 0.88rem; line-height: 1.6; color: var(--text);">
+                <li><strong>امتحان الإقامة (Résidanat):</strong> يتيح التخصص في البيولوجيا الطبية، الصيدلة الصناعية، علم السموم (Toxicologie)، أو صيدلة المستشفيات.</li>
+                <li><strong>الصيدلية الخاصة (Officine):</strong> العمل كصيدلي مساعد ثم فتح صيدلية خاصة وفق شروط التنظيم المعمول بها.</li>
+                <li><strong>الصناعة الصيدلانية (Industrie):</strong> العمل في مخابر الإنتاج، مراقبة الجودة (Contrôle qualité)، أو الترويج الطبي.</li>
+            </ul>
+        </div>
+    </div>
+
+</div>
+
+<nav>
+    <button class="active" onclick="switchMainTab('sec-academic', this)"><span class="icon">🧮</span>المعدل</button>
+    <button onclick="switchMainTab('sec-quiz', this)"><span class="icon">📝</span>اختبارات</button>
+    <button onclick="switchMainTab('sec-lab', this)"><span class="icon">🧪</span>المخبر</button>
+    <button onclick="switchMainTab('sec-study', this)"><span class="icon">📖</span>المراجعة</button>
+    <button onclick="switchMainTab('sec-career', this)"><span class="icon">🎓</span>التربص</button>
+</nav>
+
+<script>
+    function switchMainTab(secId, btn) {
+        document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+        document.getElementById(secId).classList.add('active');
+        document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+    }
+
+    function switchSubTab(prefix, panelName, btn) {
+        document.querySelectorAll(`.${prefix}-panel`).forEach(p => p.style.display = 'none');
+        document.getElementById(`${prefix}-${panelName}`).style.display = 'block';
+        btn.parentElement.querySelectorAll('.sub-tab').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+    }
+
+    const defaultModules = [
+        { active: true, name: "Chimie Générale", coef: 3, emd: "", tp: "", abs: 0 },
+        { active: true, name: "Biochimie", coef: 3, emd: "", tp: "", abs: 0 },
+        { active: true, name: "Biologie Cellulaire", coef: 3, emd: "", tp: "", abs: 0 },
+        { active: true, name: "Anatomie", coef: 2, emd: "", tp: "", abs: 0 },
+        { active: true, name: "Botanique", coef: 2, emd: "", tp: "", abs: 0 },
+        { active: true, name: "Biophysique", coef: 2, emd: "", tp: "", abs: 0 }
+    ];
+
+    let modulesData = JSON.parse(localStorage.getItem('pharma_modules_v2')) || defaultModules;
+
+    function renderModulesAndAbsences() {
+        const list = document.getElementById('modules-list');
+        const absList = document.getElementById('absences-list');
+        list.innerHTML = '';
+        absList.innerHTML = '';
+
+        modulesData.forEach((m, idx) => {
+            const row = document.createElement('div');
+            row.className = `module-row ${m.active ? '' : 'disabled'}`;
+            row.innerHTML = `
+                <input type="checkbox" ${m.active ? 'checked' : ''} onchange="toggleModule(${idx}, this.checked)">
+                <input type="text" value="${m.name}" style="text-align:right;" onchange="updateMod(${idx}, 'name', this.value)">
+                <input type="number" value="${m.coef}" min="1" onchange="updateMod(${idx}, 'coef', this.value)">
+                <input type="number" placeholder="EMD" value="${m.emd}" step="0.25" min="0" max="20" onchange="updateMod(${idx}, 'emd', this.value)">
+                <input type="number" placeholder="TP" value="${m.tp}" step="0.25" min="0" max="20" onchange="updateMod(${idx}, 'tp', this.value)">
+                <button style="background:none;border:none;color:#ef4444;cursor:pointer;font-weight:bold;" onclick="deleteModule(${idx})">✕</button>
+            `;
+            list.appendChild(row);
+
+            if (m.active) {
+                const badgeClass = m.abs === 0 ? 'bg-ok' : (m.abs < 3 ? 'bg-warn' : 'bg-danger');
+                const absItem = document.createElement('div');
+                absItem.className = 'abs-item';
+                absItem.innerHTML = `
+                    <div>
+                        <strong>${m.name}</strong><br>
+                        <span class="abs-badge ${badgeClass}">الغيابات: ${m.abs}</span>
+                    </div>
+                    <div style="display:flex; gap:5px;">
+                        <button class="btn btn-sm btn-outline" onclick="changeAbs(${idx}, -1)">-</button>
+                        <button class="btn btn-sm" onclick="changeAbs(${idx}, 1)">+ غياب</button>
+                    </div>
+                `;
+                absList.appendChild(absItem);
+            }
+        });
+    }
+
+    function saveModules() { localStorage.setItem('pharma_modules_v2', JSON.stringify(modulesData)); }
+    function toggleModule(idx, isChecked) { modulesData[idx].active = isChecked; saveModules(); renderModulesAndAbsences(); }
+    function updateMod(idx, field, val) { modulesData[idx][field] = val; saveModules(); }
+    function addModuleRow() { modulesData.push({ active: true, name: "مادة جديدة", coef: 2, emd: "", tp: "", abs: 0 }); saveModules(); renderModulesAndAbsences(); }
+    function deleteModule(idx) { modulesData.splice(idx, 1); saveModules(); renderModulesAndAbsences(); }
+    function changeAbs(idx, delta) { modulesData[idx].abs = Math.max(0, (modulesData[idx].abs || 0) + delta); saveModules(); renderModulesAndAbsences(); }
+
+    function calculateAverage() {
+        let totalPoints = 0, totalCoef = 0;
+        modulesData.forEach(m => {
+            if (m.active && m.emd !== '' && parseFloat(m.coef) > 0) {
+                const emd = parseFloat(m.emd);
+                const coef = parseFloat(m.coef);
+                let avg = m.tp !== '' ? (emd * 2 + parseFloat(m.tp)) / 3 : emd;
+                totalPoints += avg * coef;
+                totalCoef += coef;
+            }
+        });
+
+        const resBox = document.getElementById('average-result');
+        if (totalCoef > 0) {
+            const finalAvg = (totalPoints / totalCoef).toFixed(2);
+            resBox.style.display = 'block';
+            resBox.innerHTML = `المعدل العام: ${finalAvg} / 20 ${finalAvg >= 10 ? '🎉 ناجح' : '⚠️ استدراك'}`;
+        } else {
+            alert('يرجى إدخال نقطة امتحان (EMD) لمادة مفعّلة واحدة على الأقل.');
+        }
+    }
+
+    const questions = [
+        { q: "ما هو العضو المسؤول عن استقلاب (Métabolisme) معظم الأدوية؟", options: ["الكلى", "الكبد", "المعدة", "الطحال"], correct: 1, exp: "الكبد هو المركز الرئيسي للأيض الدوائي بفضل إنزيمات CYP450." },
+        { q: "أي من الفيتامينات التالية ذائب في الدهون (Liposoluble)؟", options: ["فيتامين C", "فيتامين B1", "فيتامين K", "فيتامين B9"], correct: 2, exp: "الفيتامينات الذائبة في الدهون هي A, D, E, K." },
+        { q: "ماذا يمثل مصطلح (Demi-vie / t1/2) للدواء؟", options: ["مدة صلاحية العلبة", "الوقت اللازم لانخفاض تركيز الدواء في البلازما إلى النصف", "وقت بداية مفعول الدواء", "نصف الجرعة اليومية"], correct: 1, exp: "نصف العمر البلازمي يحدد وتيرة أخذ الجرعات (مثلاً كل 8 أو 12 ساعة)." },
+        { q: "في الكيمياء التحليلية، ما هو دور المحلول المنظم (Solution Tampon)؟", options: ["تغيير لون المحلول", "مقاومة التغيرات في درجة الحموضة pH", "تسريع التفاعل", "ترسيب الأملاح"], correct: 1, exp: "المحلول المنظم يحافظ على ثبات الـ pH عند إضافة كميات قليلة من حمض أو قاعدة." }
+    ];
+
+    let qMode = 'practice', currentQ = 0, examScore = 0, timerInterval = null;
+
+    function startQuizMode(mode, btn) {
+        qMode = mode; currentQ = 0; examScore = 0; clearInterval(timerInterval);
+        btn.parentElement.querySelectorAll('.sub-tab').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('quiz-box').style.display = 'block';
+        document.getElementById('exam-result-box').style.display = 'none';
+
+        if (mode === 'exam') {
+            document.getElementById('exam-header').style.display = 'block';
+            let timeLeft = 180;
+            updateTimerText(timeLeft);
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                updateTimerText(timeLeft);
+                if (timeLeft <= 0) finishExam();
+            }, 1000);
+        } else {
+            document.getElementById('exam-header').style.display = 'none';
+        }
+        loadQuestion();
+    }
+
+    function updateTimerText(sec) {
+        const m = String(Math.floor(sec / 60)).padStart(2, '0');
+        const s = String(sec % 60).padStart(2, '0');
+        document.getElementById('timer-display').innerText = `${m}:${s}`;
+    }
+
+    function loadQuestion() {
+        const q = questions[currentQ];
+        document.getElementById('question-text').innerText = `سؤال ${currentQ + 1}/${questions.length}: ${q.q}`;
+        document.getElementById('explanation-text').style.display = 'none';
+        document.getElementById('next-q-btn').style.display = 'none';
+
+        const optsDiv = document.getElementById('options-container');
+        optsDiv.innerHTML = '';
+        q.options.forEach((opt, idx) => {
+            const btn = document.createElement('button');
+            btn.className = 'qcm-option';
+            btn.innerText = opt;
+            btn.onclick = () => handleAnswer(idx, btn);
+            optsDiv.appendChild(btn);
+        });
+    }
+
+    function handleAnswer(selectedIdx, btn) {
+        const q = questions[currentQ];
+        document.querySelectorAll('.qcm-option').forEach(b => b.disabled = true);
+
+        if (qMode === 'practice') {
+            if (selectedIdx === q.correct) btn.classList.add('correct');
+            else {
+                btn.classList.add('wrong');
+                document.querySelectorAll('.qcm-option')[q.correct].classList.add('correct');
+            }
+            const expEl = document.getElementById('explanation-text');
+            expEl.innerText = "💡 توضيح: " + q.exp;
+            expEl.style.display = 'block';
+        } else {
+            btn.classList.add('selected');
+            if (selectedIdx === q.correct) examScore++;
+        }
+
+        const nextBtn = document.getElementById('next-q-btn');
+        nextBtn.innerText = (qMode === 'exam' && currentQ === questions.length - 1) ? "إنهاء الامتحان وعرض النتيجة 🏁" : "السؤال التالي ⬅️";
+        nextBtn.style.display = 'block';
+    }
+
+    function nextQuestion() {
+        if (qMode === 'exam' && currentQ === questions.length - 1) finishExam();
+        else { currentQ = (currentQ + 1) % questions.length; loadQuestion(); }
+    }
+
+    function finishExam() {
+        clearInterval(timerInterval);
+        document.getElementById('quiz-box').style.display = 'none';
+        document.getElementById('exam-header').style.display = 'none';
+        const res = document.getElementById('exam-result-box');
+        const note20 = ((examScore / questions.length) * 20).toFixed(2);
+        res.style.display = 'block';
+        res.innerHTML = `
+            <h3>نتيجة محاكي الامتحان</h3>
+            <div class="result-box">الإجابات الصحيحة: ${examScore} من ${questions.length}<br>العلامة التقديرية: ${note20} / 20</div>
+            <button class="btn" onclick="startQuizMode('exam', document.querySelectorAll('#sec-quiz .sub-tab')[1])">إعادة الامتحان 🔄</button>
+        `;
+    }
+
+    function calcDilution() {
+        const c1 = parseFloat(document.getElementById('c1').value);
+        const c2 = parseFloat(document.getElementById('c2').value);
+        const v2 = parseFloat(document.getElementById('v2').value);
+        if (c1 > 0 && c2 > 0 && v2 > 0) {
+            if (c2 > c1) return alert("التركيز المطلوب C2 يجب أن يكون أقل من C1");
+            const v1 = ((c2 * v2) / c1).toFixed(2);
+            const res = document.getElementById('dilution-res');
+            res.style.display = 'block';
+            res.innerHTML = `خذي حجم <strong>${v1} mL</strong> من المحلول الأم، وأكملي بالماء المقطر حتى <strong>${v2} mL</strong>.`;
+        } else alert("يرجى ملء جميع الخانات بقيم صحيحة.");
+    }
+
+    function calcMass() {
+        const c = parseFloat(document.getElementById('mol-c').value);
+        const m = parseFloat(document.getElementById('mol-m').value);
+        const v_ml = parseFloat(document.getElementById('mol-v').value);
+        if (c > 0 && m > 0 && v_ml > 0) {
+            const mass = (c * m * (v_ml / 1000)).toFixed(3);
+            const res = document.getElementById('mass-res');
+            res.style.display = 'block';
+            res.innerHTML = `الكتلة الواجب وزنها: <strong>${mass} غرام (g)</strong>`;
+        } else alert("يرجى ملء جميع الخانات بقيم صحيحة.");
+    }
+
+    const flashcards = [
+        { front: "Posologie", back: "الجرعة الدوائية وطريقة ومدة تناول الدواء للمريض." },
+        { front: "Pharmacocinétique", back: "تأثير الجسم على الدواء (الامتصاص، التوزيع، الاستقلاب، الإطراح - ADME)." },
+        { front: "Pharmacodynamie", back: "تأثير الدواء على الجسم وآلية عمله على المستقبلات." },
+        { front: "Excipients", back: "السواغات: مواد غير فعالة تُضاف للدواء لإعطائه الشكل الصيدلاني المناسب." }
+    ];
+    let cardIdx = 0, isFlipped = false;
+
+    function renderCard() {
+        document.getElementById('card-side-label').innerText = isFlipped ? "الشرح / الإجابة" : "المصطلح / السؤال (اضغطي للقلب)";
+        document.getElementById('card-content').innerText = isFlipped ? flashcards[cardIdx].back : flashcards[cardIdx].front;
+    }
+    function flipCard() { isFlipped = !isFlipped; renderCard(); }
+    function nextCard() { cardIdx = (cardIdx + 1) % flashcards.length; isFlipped = false; renderCard(); }
+
+    const dictionary = [
+        { fr: "Ordonnance", ar: "وصفة طبية" },
+        { fr: "Générique", ar: "دواء جنيس (مماثل للدواء الأصلي)" },
+        { fr: "Contre-indication", ar: "موانع الاستعمال" },
+        { fr: "Effets indésirables", ar: "الآثار الجانبية غير المرغوبة" },
+        { fr: "Voie sublinguale", ar: "الإعطاء تحت اللسان (امتصاص سريع)" },
+        { fr: "Galénique", ar: "الصيدلة الغالينية (علم أشكال الأدوية)" },
+        { fr: "Titrage", ar: "المعايرة الكيميائية" }
+    ];
+
+    function renderDict(filter = '') {
+        const list = document.getElementById('dict-list');
+        list.innerHTML = '';
+        dictionary.filter(d => d.fr.toLowerCase().includes(filter.toLowerCase()) || d.ar.includes(filter))
+            .forEach(d => {
+                list.innerHTML += `<div class="dict-item"><span class="dict-term">${d.fr}</span> : ${d.ar}</div>`;
+            });
+    }
+    function filterDict() { renderDict(document.getElementById('dict-search').value); }
+
+    function saveNotes() {
+        localStorage.setItem('pharma_notes_v2', document.getElementById('personal-notes').value);
+        alert('تم حفظ ملاحظاتك بنجاح ✅');
+    }
+
+    const stageTasks = [
+        "التعرف على ترتيب الأدوية في الرفوف (حسب الحروف الأبجدية أو الفئة العلاجية)",
+        "فهم رموز الجداول الدوائية (Tableau A, B, C)",
+        "التدرب على قراءة الوصفة الطبية وفهم الاختصارات",
+        "التفريق بين الأشكال الصيدلانية (Comprimé, Gélule, Sirop, Pommade)",
+        "مراقبة تواريخ انتهاء الصلاحية وظروف التخزين (سلسلة التبريد)"
+    ];
+    let savedChecks = JSON.parse(localStorage.getItem('pharma_stage_checks')) || [];
+
+    function renderChecklist() {
+        const container = document.getElementById('stage-checklist');
+        container.innerHTML = '';
+        stageTasks.forEach((task, idx) => {
+            const checked = savedChecks.includes(idx) ? 'checked' : '';
+            container.innerHTML += `
+                <label class="check-item">
+                    <input type="checkbox" ${checked} onchange="toggleCheck(${idx})">
+                    <span>${task}</span>
+                </label>
+            `;
+        });
+    }
+
+    function toggleCheck(idx) {
+        if (savedChecks.includes(idx)) savedChecks = savedChecks.filter(i => i !== idx);
+        else savedChecks.push(idx);
+        localStorage.setItem('pharma_stage_checks', JSON.stringify(savedChecks));
+    }
+
+    window.onload = () => {
+        renderModulesAndAbsences();
+        loadQuestion();
+        renderCard();
+        renderDict();
+        renderChecklist();
+        document.getElementById('personal-notes').value = localStorage.getItem('pharma_notes_v2') || '';
+
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('sw.js');
+        }
+    };
+</script>
+</body>
+</html>
